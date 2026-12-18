@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>討論看板｜講師</title>
+  <link rel="stylesheet" href="看板.css">
+</head>
+<body class="teacher">
+  <header class="mast"><div class="row wrap">
+    <strong class="brand" id="brand">兩組討論看板</strong>
+    <span class="tag" id="role">講師控制</span>
+    <a class="btn dark" id="project" target="_blank" rel="noopener" hidden>開啟投影畫面</a>
+  </div></header>
+  <p id="loading" role="status">載入中…</p>
+  <form class="card stack" id="login" hidden>
+    <h1>講師登入</h1>
+    <label for="code">講師碼</label>
+    <input type="password" id="code" maxlength="40" required autocomplete="off">
+    <button class="primary">登入</button>
+  </form>
+  <main id="main" hidden>
+    <section id="access" class="row wrap">
+      <div><strong id="board"></strong><div class="mode" id="mode"></div></div>
+      <div class="row" id="counts"></div>
+      <label class="row" id="share">學員網址<input readonly id="url"></label>
+      <button id="copy">複製網址</button>
+    </section>
+    <div class="layout">
+      <section id="stage">
+        <div class="card" id="focus">
+          <div id="nav" class="row wrap">
+            <button id="prev">上一題</button><button id="next">下一題</button>
+            <span class="muted" id="sequence"></span>
+          </div>
+          <div id="topic"></div>
+          <div class="row wrap" id="timing">
+            <strong class="clock" id="time"></strong>
+            <div class="row wrap" id="timerActions">
+              <button id="pause">暫停</button><button id="extend">加 1 分鐘</button><button id="restart">重新計時</button>
+            </div>
+          </div>
+          <div id="status"></div>
+          <div class="row wrap" id="actions">
+            <div class="liveBox">
+              <button class="quiet" role="switch" aria-checked="false" id="live">即時互看</button>
+              <p class="muted">打開後兩組邊打邊看到對方這一題的內容</p>
+            </div>
+            <button id="reveal">同時公布</button>
+          </div>
+        </div>
+        <div id="answers"></div>
+      </section>
+      <aside class="card" id="catalog">
+        <div class="row"><h2>題目清單</h2><span id="total" class="muted"></span></div>
+        <div id="items"></div>
+        <div class="row wrap" id="tools"></div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="ask" aria-labelledby="question"><h2 id="question"></h2><p id="detail"></p><div class="row"><button id="no">取消</button><button id="yes" class="primary">確定</button></div></dialog>
+  <div id="message" role="status" hidden></div>
+  <script src="題目.js"></script>
+  <script src="firebase_config.js"></script>
+  <script src="看板規則.js"></script>
+  <script src="看板連線.js"></script>
+  <script src="講師.js"></script>
+</body>
+</html>
