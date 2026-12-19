@@ -91,6 +91,8 @@ ol.prob{margin:0;padding-left:1.5em}ol.prob li{margin:.35em 0}ol.prob li::marker
 .viewer3d iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .d3bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .d3bar p{margin:0;color:var(--muted);font-size:.72rem}
+/* 12/20：電腦上右下角換頁鈕會壓到「另開視窗」，按鈕往左讓開 */
+@media (min-width:1001px){#d3 .d3bar{padding-right:170px}}
 .btns{display:flex;gap:.6rem}
 button{font:inherit;font-weight:700;font-size:max(15px,.7rem);border:0;border-radius:999px;padding:.5rem 1.2rem;background:var(--sun);color:#fff;cursor:pointer}
 button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -141,6 +143,8 @@ html.zooming{overflow:hidden}
   .slide{min-height:auto;padding-top:1.2rem}
   .planwrap .plan img{height:auto;min-height:0;width:100%}
   .viewer3d{min-height:62vh}
+  /* 12/20 負責人：手機上 3D 被按鈕擋住 → 格子拉高到接近一整個畫面 */
+  #d3 .viewer3d{min-height:82vh;min-height:min(86svh,780px)}
   .pager{display:none}
   .pin{font-size:.68rem;padding:.05rem .45rem;border-width:1px}
   .top b{display:none}
@@ -924,7 +928,7 @@ body.mode-game #notice{bottom:calc(18px + env(safe-area-inset-bottom))!important
 &lt;/div&gt;
 &lt;aside id=&quot;side&quot;&gt;&lt;div id=&quot;compass&quot;&gt;&lt;svg viewBox=&quot;0 0 50 50&quot;&gt;&lt;circle cx=&quot;25&quot; cy=&quot;25&quot; r=&quot;23&quot; fill=&quot;#fffaf0&quot; stroke=&quot;#beac96&quot; stroke-width=&quot;1&quot;/&gt;&lt;g id=&quot;needle&quot;&gt;&lt;path fill=&quot;#D65A31&quot; stroke=&quot;none&quot; d=&quot;M25 11 18 33 25 29 32 33Z&quot;/&gt;&lt;path fill=&quot;#826c55&quot; stroke=&quot;none&quot; d=&quot;M25 31 20 34 25 40 30 34Z&quot;/&gt;&lt;/g&gt;&lt;/svg&gt;&lt;/div&gt;
 &lt;div class=&quot;tools surface&quot;&gt;&lt;button id=&quot;plus&quot; title=&quot;放大&quot; aria-label=&quot;放大&quot;&gt;&lt;/button&gt;&lt;button id=&quot;minus&quot; title=&quot;縮小&quot; aria-label=&quot;縮小&quot;&gt;&lt;/button&gt;&lt;button id=&quot;home&quot; title=&quot;重設目前視角&quot; aria-label=&quot;重設目前視角&quot;&gt;&lt;/button&gt;&lt;/div&gt;&lt;/aside&gt;
-&lt;div id=&quot;hint&quot;&gt;拖曳旋轉・滾輪縮放&lt;br&gt;按住右鍵拖曳平移&lt;/div&gt;
+&lt;div id=&quot;hint&quot;&gt;點房間進去看・拖曳旋轉&lt;br&gt;滾輪縮放・右鍵拖曳平移&lt;/div&gt;
 &lt;nav class=&quot;surface&quot; id=&quot;nav&quot; aria-label=&quot;選擇視角&quot;&gt;&lt;/nav&gt;
 &lt;output id=&quot;notice&quot; hidden&gt;&lt;/output&gt;
 &lt;/main&gt;
@@ -2635,7 +2639,7 @@ function selectRoom(name){
 }
 function change(name){
  selectRoom(name);
- el(&#x27;hint&#x27;).innerHTML=icon(&#x27;hint&#x27;)+(name===overview?&#x27;拖曳旋轉・滾輪縮放&lt;br&gt;按住右鍵拖曳平移&#x27;:&#x27;點地板走動・拖曳轉頭&lt;br&gt;WASD 移動・← → 轉頭&#x27;);
+ el(&#x27;hint&#x27;).innerHTML=icon(&#x27;hint&#x27;)+(name===overview?&#x27;點房間進去看・拖曳旋轉&lt;br&gt;滾輪縮放・右鍵拖曳平移&#x27;:&#x27;點地板走動・拖曳轉頭&lt;br&gt;WASD 移動・← → 轉頭&#x27;);
  reset()
 }
 for(let name of Object.keys(views)){
@@ -2749,6 +2753,21 @@ function walkTo(clientX,clientY){
  if(!steps){notice(&#x27;那裡走不過去&#x27;);return}
  el(&#x27;notice&#x27;).hidden=true;path=steps;followHeading=true;startWalk()
 }
+function roomFromOverview(clientX,clientY){
+ const {left,top,width,height}=world.getBoundingClientRect();
+ const cam=camera(width,height);if(cam.indoor)return null;
+ const x=clientX-left,y=clientY-top;
+ let best=null,near=30;
+ for(const [name,[tx,tz,ty]] of Object.entries(tags)){
+  const s=cam.screen(tx,tz,ty);if(!s)continue;
+  const d=Math.hypot(s[0]-x,s[1]-y);if(d&lt;near){near=d;best=name}
+ }
+ if(best&amp;&amp;views[best])return best;
+ if(cam.f[1]&gt;=0)return null;
+ const o=add(cam.eye,add(mul(cam.right,(x/width-.5)*cam.w),mul(cam.up,(.5-y/height)*cam.h))),k=-o[1]/cam.f[1];
+ const name=roomAt(o[0]+cam.f[0]*k,o[2]+cam.f[2]*k);
+ return name&amp;&amp;views[name]?name:null
+}
 function pan(dx,dy){
  const p=lastCam;if(!p||p.indoor!==(current!==overview))return;
  if(!p.indoor){
@@ -2772,7 +2791,7 @@ world.onpointerdown=e=&gt;{
  try{world.setPointerCapture(e.pointerId)}catch(err){}
  const x=e.clientX,y=e.clientY,pan=e.button!==0||e.shiftKey;
  const aidPress=aidKit?.down(e,pan);
- const tap=aidPress||(!pan&amp;&amp;current!==overview&amp;&amp;!pointers.size);
+ const tap=aidPress||(!pan&amp;&amp;!pointers.size&amp;&amp;(current!==overview||MODE!==&#x27;game&#x27;));
  for(const p of pointers.values())p.tap=false;
  pointers.set(e.pointerId,{x,y,sx:x,sy:y,pan,tap,time:e.timeStamp,slop:e.pointerType===&#x27;mouse&#x27;?5:9})
 };
@@ -2795,6 +2814,10 @@ world.onpointerup=e=&gt;{
  if(p?.tap&amp;&amp;current!==overview&amp;&amp;e.timeStamp-p.time&lt;=320&amp;&amp;Math.hypot(e.clientX-p.sx,e.clientY-p.sy)&lt;=p.slop){
   const m=MODE===&#x27;game&#x27;&amp;&amp;hitMarker(e.clientX,e.clientY);
   if(m)goMarker(m);else walkTo(e.clientX,e.clientY)
+ }
+ // 12/20 負責人：全屋鳥瞰時點房間（地板或名稱）直接進那間，可 360 度轉著看
+ else if(p?.tap&amp;&amp;current===overview&amp;&amp;MODE!==&#x27;game&#x27;&amp;&amp;e.timeStamp-p.time&lt;=320&amp;&amp;Math.hypot(e.clientX-p.sx,e.clientY-p.sy)&lt;=p.slop){
+  const name=roomFromOverview(e.clientX,e.clientY);if(name)change(name)
  }
 };
 world.onpointercancel=world.onlostpointercapture=e=&gt;{if(pointers.delete(e.pointerId))aidKit?.cancel()};
@@ -3644,7 +3667,7 @@ addEventListener(&#x27;resize&#x27;,()=&gt;refresh());startMode()
 &lt;/body&gt;&lt;/html&gt;
 "></iframe></div>
 <div class="d3bar">
-  <p>點地板走過去（門走得過、撞牆會提示）・拖曳轉頭・滾輪或雙指縮放・下方切換房間與白天／半夜・左上「路線」「安全疑慮」「尺寸」可開關</p>
+  <p>全屋鳥瞰時點房間直接進去看・點地板走過去（門走得過、撞牆會提示）・拖曳轉頭・滾輪或雙指縮放・下方切換房間與白天／半夜・左上「路線」「安全疑慮」「尺寸」可開關</p>
   <div class="btns"><button type="button" id="fs">全螢幕</button><button type="button" id="newtab">另開視窗</button></div>
 </div></div><p class="foot">教學用虛構個案：人物與情境皆非真實</p></section><section class="slide "><h2>夜間如廁路線</h2><div class="body">
 <div class="g2 routewrap">
