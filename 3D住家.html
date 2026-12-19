@@ -283,7 +283,7 @@ body.mode-game #notice{bottom:calc(18px + env(safe-area-inset-bottom))!important
 </div>
 <aside id="side"><div id="compass"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="23" fill="#fffaf0" stroke="#beac96" stroke-width="1"/><g id="needle"><path fill="#D65A31" stroke="none" d="M25 11 18 33 25 29 32 33Z"/><path fill="#826c55" stroke="none" d="M25 31 20 34 25 40 30 34Z"/></g></svg></div>
 <div class="tools surface"><button id="plus" title="放大" aria-label="放大"></button><button id="minus" title="縮小" aria-label="縮小"></button><button id="home" title="重設目前視角" aria-label="重設目前視角"></button></div></aside>
-<div id="hint">拖曳旋轉・滾輪縮放<br>按住右鍵拖曳平移</div>
+<div id="hint">點房間進去看・拖曳旋轉<br>滾輪縮放・右鍵拖曳平移</div>
 <nav class="surface" id="nav" aria-label="選擇視角"></nav>
 <output id="notice" hidden></output>
 </main>
@@ -1994,7 +1994,7 @@ function selectRoom(name){
 }
 function change(name){
  selectRoom(name);
- el('hint').innerHTML=icon('hint')+(name===overview?'拖曳旋轉・滾輪縮放<br>按住右鍵拖曳平移':'點地板走動・拖曳轉頭<br>WASD 移動・← → 轉頭');
+ el('hint').innerHTML=icon('hint')+(name===overview?'點房間進去看・拖曳旋轉<br>滾輪縮放・右鍵拖曳平移':'點地板走動・拖曳轉頭<br>WASD 移動・← → 轉頭');
  reset()
 }
 for(let name of Object.keys(views)){
@@ -2108,6 +2108,21 @@ function walkTo(clientX,clientY){
  if(!steps){notice('那裡走不過去');return}
  el('notice').hidden=true;path=steps;followHeading=true;startWalk()
 }
+function roomFromOverview(clientX,clientY){
+ const {left,top,width,height}=world.getBoundingClientRect();
+ const cam=camera(width,height);if(cam.indoor)return null;
+ const x=clientX-left,y=clientY-top;
+ let best=null,near=30;
+ for(const [name,[tx,tz,ty]] of Object.entries(tags)){
+  const s=cam.screen(tx,tz,ty);if(!s)continue;
+  const d=Math.hypot(s[0]-x,s[1]-y);if(d<near){near=d;best=name}
+ }
+ if(best&&views[best])return best;
+ if(cam.f[1]>=0)return null;
+ const o=add(cam.eye,add(mul(cam.right,(x/width-.5)*cam.w),mul(cam.up,(.5-y/height)*cam.h))),k=-o[1]/cam.f[1];
+ const name=roomAt(o[0]+cam.f[0]*k,o[2]+cam.f[2]*k);
+ return name&&views[name]?name:null
+}
 function pan(dx,dy){
  const p=lastCam;if(!p||p.indoor!==(current!==overview))return;
  if(!p.indoor){
@@ -2131,7 +2146,7 @@ world.onpointerdown=e=>{
  try{world.setPointerCapture(e.pointerId)}catch(err){}
  const x=e.clientX,y=e.clientY,pan=e.button!==0||e.shiftKey;
  const aidPress=aidKit?.down(e,pan);
- const tap=aidPress||(!pan&&current!==overview&&!pointers.size);
+ const tap=aidPress||(!pan&&!pointers.size&&(current!==overview||MODE!=='game'));
  for(const p of pointers.values())p.tap=false;
  pointers.set(e.pointerId,{x,y,sx:x,sy:y,pan,tap,time:e.timeStamp,slop:e.pointerType==='mouse'?5:9})
 };
@@ -2154,6 +2169,10 @@ world.onpointerup=e=>{
  if(p?.tap&&current!==overview&&e.timeStamp-p.time<=320&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<=p.slop){
   const m=MODE==='game'&&hitMarker(e.clientX,e.clientY);
   if(m)goMarker(m);else walkTo(e.clientX,e.clientY)
+ }
+ // 12/20 負責人：全屋鳥瞰時點房間（地板或名稱）直接進那間，可 360 度轉著看
+ else if(p?.tap&&current===overview&&MODE!=='game'&&e.timeStamp-p.time<=320&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<=p.slop){
+  const name=roomFromOverview(e.clientX,e.clientY);if(name)change(name)
  }
 };
 world.onpointercancel=world.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))aidKit?.cancel()};
