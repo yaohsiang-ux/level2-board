@@ -12,7 +12,7 @@
   'use strict';
   const R = root.BoardRules || (typeof require === 'function' ? require('./看板規則.js') : null);
   const PFX = 'dbd1:';
-  const DEFAULT_BOARD = 'lv2-1220';
+  const DEFAULT_BOARD = 'lv2-1220-class';   // 12/19 負責人：舊的 lv2-1220 試用時七題都公布＝鎖住，上課改用新代號
   const FIREBASE_VERSION = '11.0.2';
 
   // 瀏覽器儲存：私密模式或內嵌框不給用時退回記憶體（至少同一頁還能用）
