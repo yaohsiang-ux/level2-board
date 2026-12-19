@@ -80,7 +80,8 @@ window.DISCUSSION = {
       id: 'q5', no: 5, part: '居家指導', minutes: 8,
       title: '居家指導建議',
       prompt: '給阿公、阿嬤、居服員的居家指導建議，包含每天可以做的居家作業（放進阿公本來就會做的事裡，不是另外一張運動單）。阿嬤說「你們不要讓他自己洗，很危險」，居服員說「直接幫他洗比較快」，你們怎麼跟他們說？',
-      choice: { type: 'single', label: '最優先要指導的人', options: ['阿公本人', '阿嬤', '居服員', '兒子'], other: false },
+      // 12/19 負責人：改成複選
+      choice: { type: 'multi', label: '優先要指導的人（可複選）', options: ['阿公本人', '阿嬤', '居服員', '兒子'], other: false },
       fields: [
         { key: 'who', label: '對誰、教什麼', hint: '每個人寫一件最重要的事。' },
         { key: 'homework', label: '居家作業', hint: '什麼時段、做什麼、幾次、誰提醒、怎麼記錄。' },
