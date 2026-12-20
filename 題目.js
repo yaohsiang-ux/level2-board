@@ -95,7 +95,7 @@ window.DISCUSSION = {
       choice: {
         type: 'multi', label: '需要協助的專業或單位（可複選）',
         options: ['不需要', '個管', '居服督導', '護理師', '營養師', '物理治療師', '家庭醫師', '社工', '社區據點（巷弄長照站）'],
-        exclusive: ['不需要'], other: true,
+        other: true,   // 12/20 負責人：選了「不需要」也還能選其他（拿掉互斥）
       },
       fields: [
         { key: 'ask', label: '請誰、做什麼、為什麼', hint: '選「不需要」的話，寫理由。' },
